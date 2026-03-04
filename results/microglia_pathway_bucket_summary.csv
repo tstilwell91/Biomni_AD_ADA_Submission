@@ -1,0 +1,10 @@
+Dataset,Bucket,N_pathways,Pct_classified,Top_pathways
+Mathys2019,Antigen Presentation/MHC-II,2,6.1,Interferon Gamma Response; Humoral Immune Response Mediated By Circulati
+Mathys2019,Innate Immune/Inflammatory,10,30.3,Cellular Response To Starvation; Influenza Infection; Interferon Alpha Response
+Mathys2019,Metabolic/Lipid,21,63.6,Selenoamino Acid Metabolism; Viral mRNA Translation; Peptide Chain Elongation
+Zhou2020,Antigen Presentation/MHC-II,41,13.4,Interferon Gamma Response; Interferon Gamma Signaling; Allograft Rejection
+Zhou2020,Innate Immune/Inflammatory,197,64.2,Immune System; Cytokine Signaling In Immune System; Innate Immune System
+Zhou2020,Metabolic/Lipid,69,22.5,Eukaryotic Translation Elongation; L13a-mediated Translational Silencing Of Ceru; GTP Hydrolysis And Joining Of 60S Ribosomal S
+Morabito2021,Antigen Presentation/MHC-II,5,29.4,Adaptive Immune System; TCR Signaling; Antigen processing-Cross Presentation
+Morabito2021,Innate Immune/Inflammatory,12,70.6,Immune System; Infectious Disease; Innate Immune System
+Morabito2021,Metabolic/Lipid,0,0.0,

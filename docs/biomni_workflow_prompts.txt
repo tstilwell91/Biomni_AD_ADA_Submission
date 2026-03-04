@@ -1,0 +1,335 @@
+================================================================================
+AD MICROGLIA PATHWAY ANALYSIS — PROMPT LOG & REPRODUCIBILITY GUIDE
+Session date: 2026-03-04
+Analyst: Terry Stilwell
+================================================================================
+
+This file records the user prompts, key analytical decisions, and corrections
+made during this session. Combined with execution_trace.ipynb, it provides
+everything needed to reproduce or extend this analysis.
+
+--------------------------------------------------------------------------------
+SECTION 1: USER PROMPTS (in order)
+--------------------------------------------------------------------------------
+
+PROMPT 1 (prior session — summarized):
+  Analyze microglia DEGs from published AD snRNA-seq datasets. Run pathway
+  enrichment, classify pathways into functional buckets (Antigen Presentation,
+  Innate Immune, Metabolic/Lipid), and cross-reference with AD GWAS risk genes
+  to identify convergence between genetic risk and transcriptional dysregulation.
+  Use 3 datasets: Mathys 2019 (Nature), Zhou 2020 (Nature Medicine),
+  Morabito 2021 (Nature Genetics).
+
+PROMPT 2 (prior session — summarized):
+  [Approved 3-dataset plan. Analysis executed through ORA enrichment, bucket
+  classification, GWAS overlap, and figure generation.]
+
+PROMPT 3:
+  "For the 17 AD GWAS risk genes that overlap microglia DEGs, compute
+  directional consistency across the 3 datasets (up or down in AD). Identify
+  genes that are consistently upregulated or consistently downregulated across
+  all datasets, and genes that are discordant. Produce a table with logFC and
+  direction per dataset, plus a short interpretation of the most robust
+  convergence genes."
+
+PROMPT 4:
+  "Create a single summary figure that integrates the key results of this
+  analysis.
+  Panel A: Bar chart showing the proportion of enriched pathways in each bucket
+  (Innate Immune, Antigen Presentation/MHC-II, Metabolic/Lipid) for each dataset.
+  Panel B: Dot plot showing the GWAS risk genes that overlap microglia DEGs
+  across datasets, with dot color indicating direction (up or down in AD) and
+  dot size reflecting effect size.
+  Panel C: Highlight the genes that show consistent directionality across
+  datasets (e.g., APOE, TREM2) and annotate them as the strongest
+  transcriptional-genetic convergence points.
+  Export the figure as a high-resolution PNG suitable for a report or notebook,
+  and include a short caption explaining the biological interpretation."
+
+PROMPT 5:
+  "Is this conversation and these prompts saved in the execution trace ipynb?"
+
+PROMPT 6:
+  "Can you provide a text file that saves the prompts so someone else can
+  reproduce this? or is the execution_trace enough for that?"
+
+--------------------------------------------------------------------------------
+SECTION 2: DATASETS USED
+--------------------------------------------------------------------------------
+
+1. Mathys 2019 — Nature (https://doi.org/10.1038/s41586-019-1195-2)
+   - Supplementary file: MOESM4 (Excel, ~24 MB)
+   - URL: https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-019-1195-2/MediaObjects/41586_2019_1195_MOESM4_ESM.xlsx
+   - Sheet used: 'Mic' (microglia DEGs)
+   - Columns: gene name, IndModel.FC (log2FC), IndModel.fdr (padj)
+   - Filter applied: padj <= 0.05
+   - Result: 110 DEGs from 10,520 tested
+
+2. Zhou 2020 — Nature Medicine (https://doi.org/10.1038/s41591-019-0695-9)
+   - Supplementary file: MOESM2 (Excel, ~45 MB)
+   - URL: https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-019-0695-9/MediaObjects/41591_2019_695_MOESM2_ESM.xlsx
+   - Sheet used: 'Micro' (microglia DEGs, AD vs control)
+   - Columns: gene, avg_log2FC, p_val_adj
+   - Filter applied: p_val_adj <= 0.05
+   - Result: 565 DEGs from 20,854 tested
+
+3. Morabito 2021 — Nature Genetics (https://doi.org/10.1038/s41588-021-00894-z)
+   - Supplementary file: MOESM5 (Excel, ~8 MB), sheet 'Supplementary Data 1e'
+   - URL: https://static-content.springer.com/esm/art%3A10.1038%2Fs41588-021-00894-z/MediaObjects/41588_2021_894_MOESM5_ESM.xlsx
+   - Cell type filter: cell_type == 'MG' (microglia)
+   - NOTE: This table is pre-filtered by authors (Bonferroni-corrected MAST).
+     All 468 rows pass padj <= 0.05 by construction. No additional filtering needed.
+   - Columns: gene, avg_log2FC, p_val_adj, cell_type
+   - Result: 468 DEGs (all pre-filtered)
+
+--------------------------------------------------------------------------------
+SECTION 3: PATHWAY ENRICHMENT — METHOD
+--------------------------------------------------------------------------------
+
+Tool: gseapy (Python), ORA (over-representation analysis)
+Gene sets used:
+  - GO_Biological_Process_2023
+  - Reactome_2022
+  - MSigDB_Hallmark_2020
+
+Parameters:
+  - Background: all genes tested in each respective dataset
+  - Significance threshold: adjusted p-value (FDR) <= 0.05
+  - Minimum overlap: 5 genes (gseapy default)
+
+Results:
+  - Mathys 2019: 55 significant pathways (20 GO:BP, 30 Reactome, 5 Hallmark)
+  - Zhou 2020:  659 significant pathways (424 GO:BP, 208 Reactome, 27 Hallmark)
+  - Morabito 2021: 24 significant pathways (7 GO:BP, 16 Reactome, 1 Hallmark)
+
+--------------------------------------------------------------------------------
+SECTION 4: PATHWAY BUCKET CLASSIFICATION — KEYWORDS
+--------------------------------------------------------------------------------
+
+Pathways were assigned to one of three functional buckets using keyword
+matching on pathway names (case-insensitive). A pathway can belong to
+multiple buckets (non-exclusive).
+
+BUCKET 1 — Antigen Presentation / MHC-II:
+  Keywords: antigen, mhc, hla, t cell, b cell, nk cell, adaptive immune,
+            interferon gamma, allograft, tcr, bcr, immunoglobulin,
+            complement activation, humoral, lymphocyte, dendritic
+
+BUCKET 2 — Innate Immune / Inflammatory:
+  Keywords: innate immune, inflammatory, cytokine, interleukin, chemokine,
+            nf-kb, toll-like, tlr, nlrp, inflammasome, neutrophil,
+            macrophage, monocyte, phagocyt, oxidative burst, ros,
+            interferon alpha, interferon beta, viral, pathogen, infection,
+            infectious, influenza, bacteria, immune system, immune response,
+            immune activation, signal transduction, jak-stat, mapk,
+            pi3k, akt, mtor, ras, signaling cascade, starvation,
+            hypoxia, stress response, unfolded protein, heat shock
+
+BUCKET 3 — Metabolic / Lipid:
+  Keywords: metaboli, lipid, cholesterol, fatty acid, lipoprotein,
+            triglyceride, sphingolipid, ceramide, phospholipid,
+            oxidative phosphorylation, mitochondri, tca cycle,
+            glycolysis, gluconeogenesis, amino acid, nucleotide,
+            translation, ribosom, mrna, protein synthesis, elongation,
+            selenocysteine, eif, cap-dependent, peptide chain
+
+IMPORTANT CAVEAT — Mathys 2019 Metabolic bucket:
+  63.6% of Mathys classified pathways fall in Metabolic/Lipid, but this is
+  dominated by TRANSLATIONAL STRESS pathways (Selenocysteine Synthesis,
+  Eukaryotic Translation, EIF2AK4/GCN2 amino acid deprivation, ribosomal
+  pathways), NOT lipid metabolism. This reflects the small DEG set (n=110)
+  and sensitivity of ribosomal gene sets. True lipid pathways appear only
+  at the bottom of the ranked list.
+
+--------------------------------------------------------------------------------
+SECTION 5: AD GWAS RISK GENE LIST
+--------------------------------------------------------------------------------
+
+Source studies:
+  - Bellenguez et al. 2022 (Nature Genetics) — largest AD GWAS to date
+  - Wightman et al. 2021 (Nature Genetics)
+  - Kunkle et al. 2019 (Nature Genetics)
+  - Lambert et al. 2013 (Nature Genetics)
+
+Final curated list: 72 genes (after removing 2 genes flagged by QC):
+  ABCA1, ABCA7, ACE, ADAM10, ADAMTS1, ADAMTS4, ABI3, APOC1, APOE,
+  APP, BIN1, BLNK, CASS4, CD2AP, CD33, CELF1, CLU, CR1, ECHDC3,
+  EPHA1, FERMT2, GRN, HAVCR2, HLA-A, HLA-B, HLA-C, HLA-DPA1, HLA-DPB1,
+  HLA-DQA1, HLA-DQB1, HLA-DRB1, HLA-DRB5, HMHA1, IDUA, IGH, IL34,
+  INPP5D, IQCK, KAT8, KNOP1, MAPT, MEF2C, MS4A4A, MS4A6A, MTSS1,
+  MYBPC3, NCK2, NME8, NUP88, PICALM, PLD3, PLCG2, PTK2B, RBFOX1,
+  SCIMP, SLC24A4, SLC2A4RG, SNX1, SORL1, SPI1, TREM2, TREML2,
+  TSPOAP1, UCHLL1, USP6NL, VKORC1, WNT3, WWOX, ZBTED7, ZNF655
+
+REMOVED from initial list (QC corrections):
+  - DPYD: removed — was included via circular reasoning (appeared in Morabito
+    DEGs and was incorrectly added to GWAS list based on that observation)
+  - RASGEF1C: removed — not a confirmed AD GWAS locus in reviewed literature
+
+--------------------------------------------------------------------------------
+SECTION 6: GWAS OVERLAP RESULTS
+--------------------------------------------------------------------------------
+
+Method: Direct gene name matching between GWAS list and DEG tables
+(padj <= 0.05 in each dataset)
+
+17 GWAS genes found in microglia DEGs:
+  ADAM10, APOC1, APOE, BLNK, CELF1, GRN, HAVCR2, HLA-A, HLA-B,
+  HLA-DPA1, HLA-DPB1, HLA-DQB1, HLA-DRB1, INPP5D, MS4A4A, SORL1, TREM2
+
+Directional consistency classification:
+  - Consistent UP (2/3 datasets):  APOE (+0.54 Mathys, +0.63 Zhou)
+                                   TREM2 (+0.95 Mathys, +0.54 Zhou)
+  - Discordant (2/3 datasets):     BLNK, HLA-B, HLA-DPA1, INPP5D, SORL1
+                                   (UP in Zhou, DOWN in Morabito)
+  - Single dataset UP:             ADAM10, APOC1, CELF1, GRN, HLA-A,
+                                   HLA-DRB1, MS4A4A
+  - Single dataset DOWN:           HAVCR2, HLA-DPB1, HLA-DQB1
+
+NOTE on discordant genes: SORL1 (+0.65 Zhou, -0.32 Morabito) and INPP5D
+(+0.27 Zhou, -0.24 Morabito) show the largest discordant effect sizes.
+Most likely explanation: different microglial substate proportions captured
+in each cohort (homeostatic vs. DAM), or cohort-specific disease stage
+distributions. MAST (Morabito) vs. Seurat FindMarkers (Zhou) may also
+contribute to directional differences for bimodally expressed genes.
+
+--------------------------------------------------------------------------------
+SECTION 7: KEY ANALYTICAL CORRECTIONS (QC / TraceReview)
+--------------------------------------------------------------------------------
+
+The following issues were caught and corrected during analysis:
+
+1. DPYD in GWAS list — circular reasoning
+   Issue: DPYD appeared in Morabito DEGs and was incorrectly included in the
+   GWAS gene list based on that observation.
+   Fix: Removed DPYD from GWAS list. It is not a confirmed AD GWAS locus.
+
+2. RASGEF1C in GWAS list — unverified locus
+   Issue: RASGEF1C could not be verified as a confirmed AD GWAS hit in
+   reviewed literature.
+   Fix: Removed from GWAS list.
+
+3. Consistency labels not distinguishing 2/3 vs 3/3 coverage
+   Issue: Initial code labeled genes "Consistent UP" regardless of whether
+   they were detected in 2 or 3 datasets.
+   Fix: Labels updated to "Consistent UP (2/3)" vs "Consistent UP (3/3)".
+   Note: No gene in this analysis reaches 3/3 consistency — APOE and TREM2
+   are both 2/3 (not detected in Morabito due to stringent Bonferroni correction).
+
+4. SORL1 presented as convergence gene without noting discordance
+   Issue: SORL1 was listed among Innate Immune convergence genes in an earlier
+   summary without flagging its directional discordance (UP in Zhou, DOWN in
+   Morabito).
+   Fix: Explicitly noted in interpretation that SORL1 is discordant and should
+   not be treated as a robust convergence gene.
+
+5. Mathys Metabolic bucket mischaracterized as lipid metabolism
+   Issue: Initial bucket summary implied Mathys had strong lipid/metabolic
+   signal (63.6% of pathways).
+   Fix: Documented that 20/21 Mathys Metabolic pathways are translational
+   stress (ribosomal, EIF2AK4, selenocysteine), not lipid. Added footnote
+   to all figures.
+
+6. Zhou 2020 top genes (XIST, MALAT1, SLC11A1) — verified as valid
+   Issue: Top DEGs didn't match expected AD biology.
+   Resolution: Confirmed valid — XIST reflects mixed-sex cohort, MALAT1 is
+   a known stress-response lncRNA, SLC11A1 is expressed in myeloid cells.
+   TREM2, APOE, SPP1 confirmed present at lower ranks.
+
+7. Morabito 2021 — 100% of MG rows pass padj <= 0.05
+   Issue: Appeared suspicious.
+   Resolution: Confirmed the table is pre-filtered by authors (Bonferroni-
+   corrected MAST results). No additional filtering needed or appropriate.
+
+--------------------------------------------------------------------------------
+SECTION 8: OUTPUT FILES
+--------------------------------------------------------------------------------
+
+All output files are in /mnt/results/:
+
+  AD_microglia_summary_figure.png/.svg
+    — Main 3-panel integrated figure (300 DPI PNG + vector SVG)
+
+  gwas_directional_consistency.csv
+    — Table of 17 GWAS genes with log2FC, padj, direction per dataset,
+      N datasets detected, and consistency classification
+
+  gwas_directional_consistency.png/.svg
+    — Heatmap of directional consistency (separate detailed figure)
+
+  gwas_genes_in_microglia_DEGs.csv
+    — GWAS genes found in DEGs with bucket assignments
+
+  microglia_pathway_bucket_summary.csv
+    — Pathway bucket counts and percentages per dataset
+
+  microglia_pathway_buckets.png/.svg
+    — Dual-panel bar chart of bucket distribution
+
+  execution_trace.ipynb
+    — All code cells with outputs (computational reproducibility record)
+
+Intermediate processed files (in /workspace/data/, not in results/):
+  data/processed/mathys2019_microglia_DEGs.csv   (110 DEGs)
+  data/processed/zhou2020_microglia_DEGs.csv     (565 DEGs)
+  data/processed/morabito2021_microglia_DEGs.csv (468 DEGs)
+  data/enrichment/Mathys2019_ORA_results.csv
+  data/enrichment/Zhou2020_ORA_results.csv
+  data/enrichment/Morabito2021_ORA_results.csv
+  data/enrichment/all_ORA_classified_v2.csv      (738 classified pathways)
+
+--------------------------------------------------------------------------------
+SECTION 9: SOFTWARE / ENVIRONMENT
+--------------------------------------------------------------------------------
+
+Python packages:
+  pandas, numpy, matplotlib, gseapy, openpyxl, requests, scipy
+
+R packages: none used in this analysis
+
+Key package versions (approximate, 2026-03):
+  gseapy >= 1.0, pandas >= 2.0, matplotlib >= 3.8
+
+--------------------------------------------------------------------------------
+SECTION 10: HOW TO REPRODUCE FROM SCRATCH
+--------------------------------------------------------------------------------
+
+Step 1: Download supplementary Excel files
+  - Mathys 2019 MOESM4 from Nature (URL in Section 2)
+  - Zhou 2020 MOESM2 from Nature Medicine (URL in Section 2)
+  - Morabito 2021 MOESM5 from Nature Genetics (URL in Section 2)
+
+Step 2: Parse DEG tables
+  - Run code cells 1–15 in execution_trace.ipynb
+  - Applies filters described in Section 2
+  - Outputs: 3 CSV files in data/processed/
+
+Step 3: Run ORA enrichment
+  - Run code cells 16–25 in execution_trace.ipynb
+  - Uses gseapy with gene sets in Section 3
+  - Outputs: 3 ORA result CSVs in data/enrichment/
+
+Step 4: Classify pathways into buckets
+  - Run code cells 26–35 in execution_trace.ipynb
+  - Uses keyword lists in Section 4
+  - Outputs: all_ORA_classified_v2.csv
+
+Step 5: GWAS overlap
+  - Run code cells 36–45 in execution_trace.ipynb
+  - Uses GWAS gene list in Section 5
+  - Outputs: gwas_genes_in_microglia_DEGs.csv
+
+Step 6: Directional consistency table
+  - Run code cells 46–50 in execution_trace.ipynb
+  - Outputs: gwas_directional_consistency.csv
+
+Step 7: Generate figures
+  - Run final code cells in execution_trace.ipynb
+  - Outputs: all PNG/SVG files in results/
+
+NOTE: Cell numbers above are approximate. The notebook is sequential —
+run all cells in order for full reproduction.
+
+================================================================================
+END OF DOCUMENT
+================================================================================
